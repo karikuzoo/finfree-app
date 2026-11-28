@@ -1,0 +1,21 @@
+# Tidak ikut ke image: dependensi dibangun ulang di dalam image, rahasia
+# lokal tidak boleh ikut, dan hasil build lokal bisa basi.
+.git
+.github
+.claude
+.env
+.env.*
+!.env.example
+node_modules
+vendor
+public/build
+public/hot
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/app/private/*
+bootstrap/cache/*.php
+tests
+docs/fixtures
+*.log

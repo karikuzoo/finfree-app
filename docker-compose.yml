@@ -1,0 +1,75 @@
+# Menjalankan Arus di server sendiri (VM `svr-swanda`) — lihat
+# docs/DEPLOY-SERVER.md.
+#
+#   docker compose up -d --build
+#
+# Isi rahasia (APP_KEY, kata sandi basis data) ada di `.env` di server,
+# TIDAK di berkas ini dan tidak pernah di-commit.
+
+x-arus: &arus
+  build: .
+  image: arus-app
+  env_file: .env
+  environment:
+    # Nilai yang harus sama di semua kontainer Arus, apa pun isi .env.
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_PORT: 5432
+    # Arus di belakang Cloudflare Tunnel: tautan dan form harus https.
+    TRUSTED_PROXIES: "*"
+    LOG_CHANNEL: stderr
+  volumes:
+    # Foto profil (disk privat) dan berkas lain tidak hilang saat image dibangun ulang.
+    - arus-storage:/app/storage/app
+  depends_on:
+    db:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *arus
+    # Port ke jaringan server — untuk mengecek dari ZeroTier
+    # (http://192.168.50.6:8088). Pengunjung memakai alamat tunnel.
+    ports:
+      - "${ARUS_PORT:-8088}:10000"
+
+  # Antrean (berita) dan penjadwal (ambil berita tiap jam). Memakai image yang
+  # sama; menunggu sampai migrasi di kontainer `app` selesai cukup dengan
+  # `restart` — bila tabelnya belum ada, ia gagal lalu dicoba lagi.
+  queue:
+    <<: *arus
+    command: ["php", "artisan", "queue:work", "--tries=1", "--sleep=3"]
+
+  scheduler:
+    <<: *arus
+    command: ["php", "artisan", "schedule:work"]
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-arus}
+      POSTGRES_USER: ${DB_USERNAME:-arus}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Isi DB_PASSWORD di .env}
+    volumes:
+      - arus-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-arus} -d ${DB_DATABASE:-arus}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # Alamat publik https://<acak>.trycloudflare.com tanpa akun Cloudflare dan
+  # tanpa membuka port router. Alamatnya BERGANTI setiap kontainer ini
+  # dinyalakan ulang — lihat di `docker compose logs tunnel`.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    command: ["tunnel", "--no-autoupdate", "--url", "http://app:10000"]
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  arus-db:
+  arus-storage:

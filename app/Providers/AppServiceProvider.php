@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Foundation\Console\ServeCommand;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -27,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->definePasswordRules();
         $this->restrictRouteIdsToNumbers();
+        $this->trustProxiesFromConfig();
         $this->allowWindowsEnvironmentVariablesThroughServeCommand();
     }
 
@@ -43,6 +45,24 @@ class AppServiceProvider extends ServiceProvider
      * Parameter baru yang berupa ID model wajib ditambahkan di sini —
      * RequestSecurityTest gagal bila ada parameter route yang belum dikenalnya.
      */
+    /**
+     * Di belakang proxy/tunnel, permintaan tiba sebagai HTTP dari proxy itu.
+     * Tanpa mempercayai X-Forwarded-Proto, Laravel membuat tautan dan form
+     * ber-`http://` di halaman `https://` — browser memblokirnya sebagai
+     * konten campuran. Hanya aktif bila `app.trusted_proxies` diisi; lihat
+     * alasannya di config/app.php.
+     */
+    private function trustProxiesFromConfig(): void
+    {
+        $proxy = config('app.trusted_proxies');
+
+        if (! $proxy) {
+            return;
+        }
+
+        TrustProxies::at($proxy === '*' ? '*' : array_map('trim', explode(',', $proxy)));
+    }
+
     private function restrictRouteIdsToNumbers(): void
     {
         Route::patterns(array_fill_keys(

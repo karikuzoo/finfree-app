@@ -1,7 +1,9 @@
 <?php
 
 use App\Jobs\FetchLatestNewsJob;
+use App\Models\User;
 use App\Services\NewsIngestService;
+use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -32,3 +34,21 @@ Artisan::command('news:fetch', function (NewsIngestService $berita) {
 
     return $hasil['failed'] === [] ? 0 : 1;
 })->purpose('Ambil berita terbaru dari NewsData.io ke cache');
+
+/*
+ * Mengisi akun demo HANYA bila belum ada pengguna sama sekali — dipanggil
+ * setiap kali kontainer hosting menyala (docker/start.sh). DemoSeeder sendiri
+ * menghapus dan membuat ulang data demo; menjalankannya di setiap restart akan
+ * menghapus apa pun yang sudah dicoba pengunjung.
+ */
+Artisan::command('app:seed-demo-if-empty', function () {
+    if (User::query()->exists()) {
+        $this->info('Sudah ada pengguna — data demo tidak diisi ulang.');
+
+        return 0;
+    }
+
+    $this->call('db:seed', ['--class' => DemoSeeder::class, '--force' => true]);
+
+    return 0;
+})->purpose('Isi akun demo bila basis data masih kosong');

@@ -79,6 +79,16 @@ return [
     'timezone' => env('APP_TIMEZONE', 'Asia/Jakarta'),
 
     /*
+    | Proxy yang dipercaya untuk header X-Forwarded-* (alamat asli pengunjung,
+    | HTTPS). KOSONG secara bawaan: tanpa proxy, mempercayai header itu
+    | membuat siapa pun bisa memalsukan IP-nya dan lolos dari batas laju
+    | login. Isi '*' hanya bila Arus memang di belakang proxy/tunnel
+    | (Cloudflare Tunnel saat dipamerkan dari laptop) — lihat
+    | AppServiceProvider::trustProxiesFromConfig().
+    */
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------
