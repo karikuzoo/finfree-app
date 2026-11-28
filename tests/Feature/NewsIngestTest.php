@@ -34,6 +34,14 @@ class NewsIngestTest extends TestCase
 
         Http::preventStrayRequests();
         config(['news.api_key' => self::KUNCI]);
+
+        // Artikel uji bertanggal tetap (27 Sep 2026), dan pengambilan
+        // memangkas berita yang lebih tua dari `news.retention_days` (30
+        // hari). Tanpa jam beku, sejak akhir Oktober 2026 artikel ujinya
+        // langsung terpangkas begitu disimpan dan 15 test gagal — hanya
+        // karena kalendernya maju (ditemukan 28 Nov 2026). Test yang butuh
+        // jam lain menyetelnya sendiri.
+        Carbon::setTestNow('2026-09-28 10:00:00');
     }
 
     protected function tearDown(): void
